@@ -1,0 +1,7 @@
+assumed_lead_brake_mps2,safe_gap_at_25mps_m,collisions_lead_brakes_4_to_8,collisions_lead_brakes_10,normal_drives_with_unneeded_takeover,drives
+2.0,0.0,0,8,0,200
+4.0,0.0,0,0,0,200
+6.0,17.0,0,0,0,200
+8.0,30.0,0,0,4,200
+9.0,34.4,0,0,60,200
+10.0,37.8,0,0,141,200

@@ -1,0 +1,5 @@
+scenario,seen_in_training,mean_difference_mps2,largest_difference_mps2
+normal,yes,0.039,0.33
+hard_brake,no,0.034,0.94
+cut_in,no,0.049,0.55
+cut_out,no,0.045,1.77
