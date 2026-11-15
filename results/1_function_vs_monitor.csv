@@ -1,0 +1,5 @@
+scenario,drives,rule_acc_collisions,learned_acc_collisions,impact_speed_without_monitor,learned_acc_with_monitor_collisions,impact_speed_with_monitor,drives_where_monitor_took_over,best_possible_braking_collisions
+normal,200,0,0,,0,,4,0
+hard_brake,200,200,200,12.0,0,,200,0
+cut_in,200,3,3,3.8,0,,200,0
+cut_out,200,195,200,16.4,28,11.9,200,28
