@@ -31,6 +31,7 @@ pip install -r requirements.txt
 python tests/test_all.py              # 10 small tests, a few seconds
 python -m controllers.learned_acc     # train the network, about 5 s (weights are already included)
 python run_experiments.py             # all experiments, 200 drives per case, about 2 min
+python run_kalman.py                  # experiment 7, about 3 min
 python make_figures.py                # figures for this page
 ```
 
@@ -45,7 +46,9 @@ sim/drive.py                 closed-loop simulation of one drive
 controllers/rule_acc.py      rule-based ACC (the teacher)
 controllers/learned_acc.py   neural network ACC: data collection, training, use
 monitor/rss_monitor.py       the safety monitor (Level 2 and Level 3)
-run_experiments.py           the five experiments
+run_experiments.py           experiments 1-5
+run_kalman.py                experiment 7 (Kalman filter)
+monitor/kalman_predictor.py  Kalman filter + delay compensation in front of the monitor
 make_figures.py              figures
 tests/test_all.py            tests
 ```
@@ -154,6 +157,38 @@ Without hysteresis the monitor switched on and off about 20 times per drive. Eac
 
 In the cut-in scenario the ACC alone collided in only 3 of 200 drives. The monitor took over in all 200. It sees a vehicle inside the safe gap and brakes fully, because it cannot know whether that vehicle will pull away or brake.
 
+### 7. A Kalman filter with delay compensation in front of the monitor
+
+Result 4 showed that the monitor compared single, delayed, raw measurements with the RSS limit. This experiment puts a state estimator between the sensor and the unchanged monitor (`monitor/kalman_predictor.py`):
+
+1. A linear Kalman filter tracks the lead object with the state gap, lead speed and lead acceleration (constant-acceleration model). Each message is treated as a measurement taken `latency` seconds ago; the ego speed at that time comes from the monitor's own history.
+2. The estimate is rolled forward over the known delay to the present.
+3. The monitor uses a cautious estimate: the mean minus 3 standard deviations for both gap and lead speed.
+
+The monitor is assumed to know the delay (in a real ECU, from a message timestamp). Level 3 still uses the raw alive counter. "True gap broke RSS" counts the normal drives in which the real, current gap was below the RSS limit, so a monitor with perfect knowledge would also have taken over.
+
+200 drives per number (`python run_kalman.py`, results in `results/7_kalman_filter.csv`):
+
+| Sensor condition | Monitor input | Hard-brake collisions | Cut-out collisions | Normal drives with takeover | Normal drives where true gap broke RSS |
+|---|---|---|---|---|---|
+| normal noise | raw | 0 | 28 | 4 | 1 |
+| normal noise | Kalman | 0 | 28 | 4 | 1 |
+| 3x noise | raw | 0 | 28 | 84 | 0 |
+| 3x noise | Kalman | 2 | 32 | 18 | 0 |
+| 0.3 s delay | raw | 0 | 57 | 6 | 15 |
+| 0.3 s delay | Kalman | 0 | 57 | 44 | 15 |
+| 0.6 s delay | raw | 37 | 110 | 7 | 46 |
+| 0.6 s delay | Kalman | **0** | 85 | 89 | 46 |
+| 1.0 s delay | raw | 200 | 200 | 9 | 85 |
+| 1.0 s delay | Kalman | **0** | 136 | 168 | 85 |
+
+- **Delay.** With the filter, the hard-brake collisions caused by delay disappear: 37 to 0 at 0.6 s, and 200 to 0 at 1.0 s. Cut-out collisions also fall (110 to 85, 200 to 136), but stay far above the 28 that no braking can avoid.
+- **The raw monitor was missing real violations.** With delay, the ACC itself reacts late and the true gap breaks the RSS limit in 46 (0.6 s) and 85 (1.0 s) of 200 normal drives. The raw monitor reacted in only 7 and 9. The filtered monitor reacts in 89 and 168: it catches the real violations, plus extra takeovers caused by its cautious margin.
+- **Noise.** Under 3x noise the filter cuts unneeded takeovers from 84 to 18, but it allowed 2 hard-brake collisions and 4 extra cut-out collisions that the raw monitor did not have. A first version without the cautious margin had 10; the margin reduced but did not remove the problem. The filter assumes the normal sensor noise, so it is overconfident when the real noise is three times larger.
+- **Cut-ins.** Nothing changes: the monitor still takes over in all 200 cut-in drives, because a better estimate of where the vehicle is says nothing about what it will do next.
+
+Limits of this experiment: the two filter settings (process noise and the 3-sigma margin) were tuned on seeds 0-59, which are part of the test seeds 0-199; the delay is assumed known; the filter's noise model is fixed.
+
 ## Limitations
 
 - **One lane, braking only.** 28 collisions could only be avoided by steering, which this project does not have.
@@ -179,7 +214,7 @@ Each result points to a question that a rule-based monitor cannot answer.
 
 ## Possible next steps
 
-- A simple filter (for example a Kalman filter) in front of the monitor, and the same experiments again.
+- A filter that estimates the sensor noise online instead of assuming it (result 7).
 - A second, independent sensor for the monitor.
 - A learned perception step in front of the network.
 - A second lane and an evasive manoeuvre.
