@@ -1,0 +1,11 @@
+sensor_condition,monitor_input,hard_brake_collisions,cut_in_collisions,cut_out_collisions,normal_collisions,normal_drives_with_unneeded_takeover,normal_drives_where_true_gap_broke_rss,cut_in_drives_with_takeover,drives
+normal noise,raw (original),0,0,28,0,4,1,200,200
+normal noise,Kalman + delay compensation,0,0,28,0,4,1,200,200
+3x noise,raw (original),0,0,28,0,84,0,200,200
+3x noise,Kalman + delay compensation,2,0,32,0,18,0,200,200
+0.3 s delay,raw (original),0,0,57,0,6,15,200,200
+0.3 s delay,Kalman + delay compensation,0,0,57,0,44,15,200,200
+0.6 s delay,raw (original),37,3,110,0,7,46,200,200
+0.6 s delay,Kalman + delay compensation,0,3,85,0,89,46,200,200
+1.0 s delay,raw (original),200,5,200,0,9,85,199,200
+1.0 s delay,Kalman + delay compensation,0,4,136,0,168,85,200,200
