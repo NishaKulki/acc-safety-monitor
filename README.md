@@ -14,7 +14,7 @@ This project answers the question in a small simulation, with numbers.
 
 The three levels follow the monitoring concept used in engine control units (EGAS). The safe-distance rule is RSS (Responsibility-Sensitive Safety; Shalev-Shwartz, Shammah and Shashua, 2017).
 
-Everything is plain Python with NumPy and Matplotlib, including the neural network.
+Everything is plain Python with NumPy and Matplotlib, including the neural network. The Kalman filter of result 7 is also ported to C++ (`cpp/`) and checked against the Python version.
 
 ![demo](results/demo_hard_brake.png)
 
@@ -33,6 +33,8 @@ python -m controllers.learned_acc     # train the network, about 5 s (weights ar
 python run_experiments.py             # all experiments, 200 drives per case, about 2 min
 python run_kalman.py                  # experiment 7, about 3 min
 python make_figures.py                # figures for this page
+
+cd cpp && cmake -S . -B build && cmake --build build && cd build && ctest   # C++ port of the filter
 ```
 
 `python run_experiments.py 20` runs a quick version. All results are written to `results/`. All parameters are in `config.py`.
@@ -49,6 +51,8 @@ monitor/rss_monitor.py       the safety monitor (Level 2 and Level 3)
 run_experiments.py           experiments 1-5
 run_kalman.py                experiment 7 (Kalman filter)
 monitor/kalman_predictor.py  Kalman filter + delay compensation in front of the monitor
+cpp/                         C++17 port of the Kalman filter, with a test against the Python version
+tools/make_cpp_reference.py  records Python filter inputs/outputs for the C++ test
 make_figures.py              figures
 tests/test_all.py            tests
 ```
